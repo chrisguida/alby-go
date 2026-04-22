@@ -1,6 +1,7 @@
 import { Invoice } from "@getalby/lightning-tools/bolt11";
 import { router } from "expo-router";
 import { lnurl as lnurlLib } from "lib/lnurl";
+import { parseBip353Address, resolveBip353Offer } from "~/lib/bip353";
 import { BOLT12_OFFER_REGEX } from "~/lib/constants";
 import { errorToast } from "~/lib/errorToast";
 import { convertMerchantQRToLightningAddress } from "~/lib/merchants";
@@ -33,6 +34,22 @@ export async function initiatePaymentFlow(
     const merchantLightningAddress = convertMerchantQRToLightningAddress(text);
     if (merchantLightningAddress) {
       text = merchantLightningAddress;
+    }
+
+    // For user@domain inputs, try BIP353 DNS resolution first. On success,
+    // route the returned offer through the amount-entry screen. If the address
+    // has no BIP353 record we fall through to the LNURL path below. A DNSSEC
+    // failure is surfaced as an error rather than silently downgrading.
+    const bip353 = parseBip353Address(text);
+    if (bip353) {
+      const offer = await resolveBip353Offer(bip353.username, bip353.domain);
+      if (offer) {
+        router.navigate({
+          pathname: "/send/0-amount",
+          params: { invoice: offer, comment: "" },
+        });
+        return true;
+      }
     }
 
     const lnurl = lnurlLib.findLnurl(text);
