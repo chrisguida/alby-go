@@ -13,7 +13,7 @@ import { Text } from "~/components/ui/text";
 import { WalletSwitcher } from "~/components/WalletSwitcher";
 import { useGetFiatAmount } from "~/hooks/useGetFiatAmount";
 import { useTransactions } from "~/hooks/useTransactions";
-import { ALBY_LIGHTNING_ADDRESS } from "~/lib/constants";
+import { ALBY_LIGHTNING_ADDRESS, BOLT12_OFFER_REGEX } from "~/lib/constants";
 import { errorToast } from "~/lib/errorToast";
 import { useAppStore } from "~/lib/state/appStore";
 import { cn } from "~/lib/utils";
@@ -35,10 +35,9 @@ export function ConfirmPayment() {
   const bitcoinDisplayFormat = useAppStore(
     (store) => store.bitcoinDisplayFormat,
   );
-  const decodedInvoice = new Invoice({
-    pr: invoice,
-  });
-  const amountToPaySats = amount ? +amount : decodedInvoice.satoshi;
+  const isOffer = BOLT12_OFFER_REGEX.test(invoice);
+  const decodedInvoice = isOffer ? null : new Invoice({ pr: invoice });
+  const amountToPaySats = amount ? +amount : (decodedInvoice?.satoshi ?? 0);
 
   const navigation = useNavigation();
 
@@ -197,7 +196,7 @@ export function ConfirmPayment() {
           )}
         </View>
         <Receiver lightningAddress={receiver} />
-        {decodedInvoice.description ? (
+        {decodedInvoice?.description ? (
           <LongTextBottomSheet
             title="Description"
             content={decodedInvoice.description}

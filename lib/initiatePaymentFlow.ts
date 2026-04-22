@@ -1,6 +1,7 @@
 import { Invoice } from "@getalby/lightning-tools/bolt11";
 import { router } from "expo-router";
 import { lnurl as lnurlLib } from "lib/lnurl";
+import { BOLT12_OFFER_REGEX } from "~/lib/constants";
 import { errorToast } from "~/lib/errorToast";
 import { convertMerchantQRToLightningAddress } from "~/lib/merchants";
 
@@ -66,6 +67,18 @@ export async function initiatePaymentFlow(
         });
         return true;
       }
+    } else if (BOLT12_OFFER_REGEX.test(text)) {
+      // BOLT12 offer: route through the amount-entry screen. Offers may
+      // encode a fixed amount, but we don't decode client-side — the user
+      // types the amount and the NWC server validates.
+      router.navigate({
+        pathname: "/send/0-amount",
+        params: {
+          invoice: text,
+          comment: "",
+        },
+      });
+      return true;
     } else {
       // Check if this is a valid invoice
       const invoice = new Invoice({ pr: text });
