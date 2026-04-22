@@ -51,7 +51,11 @@ export function Transaction() {
     transactionJSON: string;
     appPubkey?: string; // only specified when opening from push notification
   };
-  const transaction: Nip47Transaction = JSON.parse(transactionJSON);
+  const transaction: Nip47Transaction & {
+    offer_id?: string;
+    offer_issuer?: string;
+    payer_note?: string;
+  } = JSON.parse(transactionJSON);
   const getFiatAmount = useGetFiatAmount();
   const bitcoinDisplayFormat = useAppStore(
     (store) => store.bitcoinDisplayFormat,
@@ -218,6 +222,18 @@ export function Transaction() {
                 title="Description"
                 content={transaction.description || "-"}
               />
+              {transaction.offer_issuer && (
+                <TransactionDetailRow
+                  title="Offer issuer"
+                  content={transaction.offer_issuer}
+                />
+              )}
+              {transaction.payer_note && (
+                <TransactionDetailRow
+                  title="Payer note"
+                  content={transaction.payer_note}
+                />
+              )}
               {metadata?.comment && (
                 <TransactionDetailRow
                   title="Comment"
@@ -278,6 +294,13 @@ export function Transaction() {
                 content={transaction.payment_hash}
                 copy
               />
+              {transaction.offer_id && (
+                <TransactionDetailRow
+                  title="Offer ID"
+                  content={transaction.offer_id}
+                  copy
+                />
+              )}
               {transaction.state === "settled" && (
                 <TransactionDetailRow
                   title="Preimage"
