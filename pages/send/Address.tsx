@@ -296,6 +296,7 @@ export function Address() {
                           addressBookEntry.offers[0] ??
                           addressBookEntry.addresses[0]
                         }
+                        offer={addressBookEntry.offers[0]}
                       />
                     </React.Fragment>
                   ))}

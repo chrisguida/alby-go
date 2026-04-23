@@ -6,11 +6,19 @@ import { Text } from "~/components/ui/text";
 import { initiatePaymentFlow } from "~/lib/initiatePaymentFlow";
 import { useColorScheme } from "~/lib/useColorScheme";
 
+function formatOfferPreview(offer: string): string {
+  if (offer.length <= 20) {
+    return offer;
+  }
+  return `${offer.slice(0, 6)}…${offer.slice(-10)}`;
+}
+
 export default function Contact({
   lnAddress,
   name,
   onDelete,
   payIdentifier,
+  offer,
 }: {
   lnAddress: string;
   name?: string;
@@ -19,6 +27,10 @@ export default function Contact({
   // contacts, pass the lno1... string here; lnAddress can be a shorter display
   // form (e.g. a truncated offer or the issuer name).
   payIdentifier?: string;
+  // Primary BOLT12 offer stored on this contact, if any. Rendered as a small
+  // truncated preview so users can eyeball whether a given lno1... string
+  // they're about to paste matches the one saved here.
+  offer?: string;
 }) {
   const { isDarkColorScheme } = useColorScheme();
 
@@ -58,6 +70,11 @@ export default function Contact({
         <Text className="text-secondary-foreground" numberOfLines={1}>
           {lnAddress}
         </Text>
+        {offer && offer !== lnAddress && (
+          <Text className="text-muted-foreground text-xs" numberOfLines={1}>
+            ₿ {formatOfferPreview(offer)}
+          </Text>
+        )}
       </View>
       {onDelete && (
         <TouchableOpacity className="py-2 px-4 -mr-2" onPress={onDelete}>

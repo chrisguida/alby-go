@@ -28,6 +28,7 @@ export function AddressBook() {
                 payIdentifier={
                   addressBookEntry.offers[0] ?? addressBookEntry.addresses[0]
                 }
+                offer={addressBookEntry.offers[0]}
                 onDelete={() => {
                   useAppStore.getState().removeAddressBookEntry(index);
                 }}
