@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { handleLink } from "~/lib/link";
 import { useAppStore } from "~/lib/state/appStore";
 import { useSession } from "./useSession";
@@ -9,6 +9,10 @@ export function useHandleLinking() {
   const isOnboarded = useAppStore((store) => store.isOnboarded);
   const wallets = useAppStore((store) => store.wallets);
   const url = Linking.useLinkingURL();
+  // Linking.useLinkingURL() holds onto the last URL forever, so the effect
+  // would re-fire (and re-navigate) every time any other dep changed. Track
+  // the URL we've already handled and skip re-dispatch.
+  const lastHandledUrl = useRef<string | null>(null);
 
   useEffect(() => {
     // Do not process any deep links until the user is onboarded and authenticated.
@@ -31,10 +35,13 @@ export function useHandleLinking() {
       return;
     }
 
+    if (!url || lastHandledUrl.current === url) {
+      return;
+    }
+    lastHandledUrl.current = url;
+
     (async () => {
-      if (url) {
-        await handleLink(url);
-      }
+      await handleLink(url);
     })();
   }, [url, hasSession, isOnboarded, wallets.length]);
 }
