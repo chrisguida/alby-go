@@ -114,7 +114,7 @@ export const handleLink = async (url: string) => {
       safeRouterPush({
         pathname: "/settings/wallets/setup",
         params: {
-          nwcUrl: protocol + hostname + search,
+          nwcUrl: `${protocol}//${hostname}${search}`,
         },
       });
       return;
