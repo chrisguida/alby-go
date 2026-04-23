@@ -46,7 +46,11 @@ export async function initiatePaymentFlow(
       if (offer) {
         router.navigate({
           pathname: "/send/0-amount",
-          params: { invoice: offer, comment: "" },
+          params: {
+            invoice: offer,
+            comment: "",
+            receiver: `${bip353.username}@${bip353.domain}`,
+          },
         });
         return true;
       }

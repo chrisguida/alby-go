@@ -38,6 +38,15 @@ export function ConfirmPayment() {
   const isOffer = BOLT12_OFFER_REGEX.test(invoice);
   const decodedInvoice = isOffer ? null : new Invoice({ pr: invoice });
   const amountToPaySats = amount ? +amount : (decodedInvoice?.satoshi ?? 0);
+  const addressBookEntries = useAppStore((store) => store.addressBookEntries);
+  const contactName = React.useMemo(() => {
+    if (!receiver) {
+      return undefined;
+    }
+    return addressBookEntries.find(
+      (entry) => entry.lightningAddress === receiver,
+    )?.name;
+  }, [addressBookEntries, receiver]);
 
   const navigation = useNavigation();
 
@@ -195,7 +204,7 @@ export function ConfirmPayment() {
             </Text>
           )}
         </View>
-        <Receiver lightningAddress={receiver} />
+        <Receiver lightningAddress={receiver} title={contactName} />
         {decodedInvoice?.description ? (
           <LongTextBottomSheet
             title="Description"
