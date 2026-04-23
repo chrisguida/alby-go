@@ -11,9 +11,23 @@ export function useHandleLinking() {
   const url = Linking.useLinkingURL();
 
   useEffect(() => {
-    // Do not process any deep links until the user is onboarded and authenticated
-    // This prevents redirect loops between the deep link and /unlock, /onboarding
-    if (!hasSession || !isOnboarded || !wallets.length) {
+    // Do not process any deep links until the user is onboarded and authenticated.
+    // This prevents redirect loops between the deep link and /unlock, /onboarding.
+    // Wallet-add / wallet-auth schemes are exempt from the wallets.length check so
+    // that a fresh install can bootstrap its first wallet via a deep link.
+    const isWalletBootstrapLink =
+      !!url &&
+      (url.startsWith("nostr+walletconnect:") ||
+        url.startsWith("nostr+walletauth:") ||
+        url.startsWith("nostr+walletauth+alby:") ||
+        url.startsWith("nostrnwc:") ||
+        url.startsWith("nostrnwc+alby:"));
+
+    if (
+      !hasSession ||
+      !isOnboarded ||
+      (!wallets.length && !isWalletBootstrapLink)
+    ) {
       return;
     }
 
