@@ -47,9 +47,11 @@ export function ConfirmPayment() {
         addressBookEntries.find((e) => e.lightningAddress === receiver)
           ?.name) ||
       addressBookEntries.find((e) => e.lightningAddress === invoice)?.name ||
+      (isOffer &&
+        addressBookEntries.find((e) => e.bolt12Offer === invoice)?.name) ||
       undefined
     );
-  }, [addressBookEntries, receiver, invoice]);
+  }, [addressBookEntries, receiver, invoice, isOffer]);
 
   const navigation = useNavigation();
 

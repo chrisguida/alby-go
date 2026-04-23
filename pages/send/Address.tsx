@@ -24,6 +24,8 @@ import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
 import { Text } from "~/components/ui/text";
+import { parseBip353Address, resolveBip353Offer } from "~/lib/bip353";
+import { BOLT12_OFFER_REGEX } from "~/lib/constants";
 import { initiatePaymentFlow } from "~/lib/initiatePaymentFlow";
 import { useAppStore } from "~/lib/state/appStore";
 import { useThemeColor } from "~/lib/useThemeColor";
@@ -183,11 +185,30 @@ export function Address() {
 
   const onSubmit = async () => {
     setSubmitting(true);
+
+    // Capture the BIP353-resolved offer (if any) before firing payment so we
+    // can persist it on the contact. A second resolve call is cheap and
+    // avoids plumbing a return value through initiatePaymentFlow.
+    let bolt12Offer: string | undefined;
+    const bip353 = parseBip353Address(keyboardText);
+    if (bip353) {
+      try {
+        bolt12Offer =
+          (await resolveBip353Offer(bip353.username, bip353.domain)) ??
+          undefined;
+      } catch {
+        bolt12Offer = undefined;
+      }
+    } else if (BOLT12_OFFER_REGEX.test(keyboardText)) {
+      bolt12Offer = keyboardText;
+    }
+
     const result = await initiatePaymentFlow(keyboardText, "");
     if (contactName && result) {
       useAppStore.getState().addAddressBookEntry({
         name: contactName,
         lightningAddress: keyboardText,
+        ...(bolt12Offer && { bolt12Offer }),
       });
     }
     setSubmitting(false);

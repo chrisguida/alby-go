@@ -74,6 +74,9 @@ export type Wallet = {
 type AddressBookEntry = {
   name?: string;
   lightningAddress: string;
+  // When lightningAddress is a BIP353 user@domain, cache the BOLT12 offer it
+  // resolves to so that pasting the raw offer later still matches this contact.
+  bolt12Offer?: string;
 };
 
 const getWalletKey = (walletId: number) => {
