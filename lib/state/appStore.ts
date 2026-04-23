@@ -38,7 +38,11 @@ interface AppState {
   setNotificationsEnabled(notificationsEnabled: boolean | null): void;
   setTTSNotificationsEnabled(ttsNotificationsEnabled: boolean): void;
   addWallet(wallet: Wallet): void;
-  addAddressBookEntry(entry: AddressBookEntry): void;
+  addOrMergeContact(input: {
+    name?: string;
+    address?: string;
+    offer?: string;
+  }): void;
   removeAddressBookEntry: (index: number) => void;
   reset(): void;
   getLastAlbyPayment(): Date | null;
@@ -71,13 +75,51 @@ export type Wallet = {
   pushId?: string;
 };
 
-type AddressBookEntry = {
+// Contact model ported from Phoenix's ContactInfo:
+// one contact, multiple payment codes (LN/BIP353 addresses + BOLT12 offers).
+// See phoenix-shared/src/commonMain/kotlin/fr.acinq.phoenix/data/ContactInfo.kt.
+export type AddressBookEntry = {
   name?: string;
-  lightningAddress: string;
-  // When lightningAddress is a BIP353 user@domain, cache the BOLT12 offer it
-  // resolves to so that pasting the raw offer later still matches this contact.
+  addresses: string[];
+  offers: string[];
+};
+
+type LegacyAddressBookEntry = {
+  name?: string;
+  lightningAddress?: string;
   bolt12Offer?: string;
 };
+
+function normalizeAddressBookEntry(
+  raw: LegacyAddressBookEntry | AddressBookEntry,
+): AddressBookEntry {
+  const asNew = raw as AddressBookEntry;
+  if (Array.isArray(asNew.addresses) || Array.isArray(asNew.offers)) {
+    return {
+      name: asNew.name,
+      addresses: asNew.addresses ?? [],
+      offers: asNew.offers ?? [],
+    };
+  }
+  const legacy = raw as LegacyAddressBookEntry;
+  return {
+    name: legacy.name,
+    addresses: legacy.lightningAddress ? [legacy.lightningAddress] : [],
+    offers: legacy.bolt12Offer ? [legacy.bolt12Offer] : [],
+  };
+}
+
+export function findContactByIdentifier(
+  entries: AddressBookEntry[],
+  identifier: string | undefined,
+): AddressBookEntry | undefined {
+  if (!identifier) {
+    return undefined;
+  }
+  return entries.find(
+    (e) => e.addresses.includes(identifier) || e.offers.includes(identifier),
+  );
+}
 
 const getWalletKey = (walletId: number) => {
   return walletKeyPrefix + walletId;
@@ -108,7 +150,9 @@ function loadAddressBookEntries(): AddressBookEntry[] {
     if (!addressBookEntryJSON) {
       break;
     }
-    addressBookEntries.push(JSON.parse(addressBookEntryJSON));
+    addressBookEntries.push(
+      normalizeAddressBookEntry(JSON.parse(addressBookEntryJSON)),
+    );
   }
   return addressBookEntries;
 }
@@ -331,15 +375,50 @@ export const useAppStore = create<AppState>()((set, get) => {
         selectedWalletId: newWalletId,
       });
     },
-    addAddressBookEntry: (addressBookEntry: AddressBookEntry) => {
-      const currentAddressBookEntries = get().addressBookEntries;
-      const newAddressBookEntryId = currentAddressBookEntries.length;
+    addOrMergeContact: (input) => {
+      const { name, address, offer } = input;
+      if (!address && !offer) {
+        return;
+      }
+      const currentAddressBookEntries = [...get().addressBookEntries];
+      // Find existing contact matching any identifier the caller provided.
+      const existingIndex = currentAddressBookEntries.findIndex(
+        (e) =>
+          (address && e.addresses.includes(address)) ||
+          (offer && e.offers.includes(offer)),
+      );
+      if (existingIndex >= 0) {
+        const existing = currentAddressBookEntries[existingIndex];
+        const merged: AddressBookEntry = {
+          name: existing.name ?? name,
+          addresses:
+            address && !existing.addresses.includes(address)
+              ? [...existing.addresses, address]
+              : existing.addresses,
+          offers:
+            offer && !existing.offers.includes(offer)
+              ? [...existing.offers, offer]
+              : existing.offers,
+        };
+        currentAddressBookEntries[existingIndex] = merged;
+        secureStorage.setItem(
+          getAddressBookEntryKey(existingIndex),
+          JSON.stringify(merged),
+        );
+        set({ addressBookEntries: currentAddressBookEntries });
+        return;
+      }
+      const newEntry: AddressBookEntry = {
+        name,
+        addresses: address ? [address] : [],
+        offers: offer ? [offer] : [],
+      };
       secureStorage.setItem(
-        getAddressBookEntryKey(newAddressBookEntryId),
-        JSON.stringify(addressBookEntry),
+        getAddressBookEntryKey(currentAddressBookEntries.length),
+        JSON.stringify(newEntry),
       );
       set({
-        addressBookEntries: [...currentAddressBookEntries, addressBookEntry],
+        addressBookEntries: [...currentAddressBookEntries, newEntry],
       });
     },
     getLastAlbyPayment: () => {

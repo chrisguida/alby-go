@@ -10,14 +10,19 @@ export default function Contact({
   lnAddress,
   name,
   onDelete,
+  payIdentifier,
 }: {
   lnAddress: string;
   name?: string;
   onDelete?: () => void;
+  // What to actually pay when tapped. Defaults to lnAddress. For offer-only
+  // contacts, pass the lno1... string here; lnAddress can be a shorter display
+  // form (e.g. a truncated offer or the issuer name).
+  payIdentifier?: string;
 }) {
   const { isDarkColorScheme } = useColorScheme();
 
-  const baseColor = pastellify(lnAddress, { toCSS: true });
+  const baseColor = pastellify(lnAddress || "contact", { toCSS: true });
   const lightColor = lighten(baseColor, 10);
   const darkColor = darken(baseColor, 30);
 
@@ -25,7 +30,7 @@ export default function Contact({
     <TouchableOpacity
       className="flex flex-row items-center gap-4 px-6 py-3"
       onPress={async () => {
-        await initiatePaymentFlow(lnAddress);
+        await initiatePaymentFlow(payIdentifier ?? lnAddress);
       }}
     >
       <View
@@ -43,11 +48,16 @@ export default function Contact({
           {name?.[0]?.toUpperCase() || lnAddress[0]?.toUpperCase() || "SN"}
         </Text>
       </View>
-      <View className="flex flex-1 flex-col">
-        <Text className="ios:text-lg android:text-base font-semibold2">
+      <View className="flex flex-1 flex-col min-w-0">
+        <Text
+          className="ios:text-lg android:text-base font-semibold2"
+          numberOfLines={1}
+        >
           {name || lnAddress}
         </Text>
-        <Text className="text-secondary-foreground">{lnAddress}</Text>
+        <Text className="text-secondary-foreground" numberOfLines={1}>
+          {lnAddress}
+        </Text>
       </View>
       {onDelete && (
         <TouchableOpacity className="py-2 px-4 -mr-2" onPress={onDelete}>

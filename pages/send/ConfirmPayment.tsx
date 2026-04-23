@@ -42,16 +42,14 @@ export function ConfirmPayment() {
   const addressBookEntries = useAppStore((store) => store.addressBookEntries);
   const offerInfo = useOfferInfo(isOffer ? invoice : undefined);
   const contactName = React.useMemo(() => {
-    return (
-      (receiver &&
-        addressBookEntries.find((e) => e.lightningAddress === receiver)
-          ?.name) ||
-      addressBookEntries.find((e) => e.lightningAddress === invoice)?.name ||
-      (isOffer &&
-        addressBookEntries.find((e) => e.bolt12Offer === invoice)?.name) ||
-      undefined
-    );
-  }, [addressBookEntries, receiver, invoice, isOffer]);
+    const match = (id: string | undefined) =>
+      id
+        ? addressBookEntries.find(
+            (e) => e.addresses.includes(id) || e.offers.includes(id),
+          )
+        : undefined;
+    return (match(receiver) ?? match(invoice))?.name;
+  }, [addressBookEntries, receiver, invoice]);
 
   const navigation = useNavigation();
 

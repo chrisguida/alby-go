@@ -205,11 +205,13 @@ export function Address() {
 
     const result = await initiatePaymentFlow(keyboardText, "");
     if (contactName && result) {
-      useAppStore.getState().addAddressBookEntry({
+      const isRawOffer = BOLT12_OFFER_REGEX.test(keyboardText);
+      useAppStore.getState().addOrMergeContact({
         name: contactName,
-        lightningAddress: keyboardText,
-        ...(bolt12Offer && { bolt12Offer }),
+        address: isRawOffer ? undefined : keyboardText,
+        offer: bolt12Offer,
       });
+      setContactName("");
     }
     setSubmitting(false);
   };
@@ -219,7 +221,8 @@ export function Address() {
     return addressBookEntries.filter(
       (entry) =>
         !keyboardText ||
-        entry.lightningAddress?.includes(keyboardText) ||
+        entry.addresses.some((a) => a.includes(keyboardText)) ||
+        entry.offers.some((o) => o.includes(keyboardText)) ||
         entry.name?.toLowerCase().includes(loweredKeyboardText),
     );
   }, [addressBookEntries, keyboardText]);
@@ -261,7 +264,9 @@ export function Address() {
             </View>
             {LN_ADDRESS_REGEX.test(keyboardText) &&
               !addressBookEntries.some(
-                (entry) => entry.lightningAddress === keyboardText,
+                (entry) =>
+                  entry.addresses.includes(keyboardText) ||
+                  entry.offers.includes(keyboardText),
               ) && (
                 <ContactInput
                   contactName={contactName}
@@ -282,7 +287,15 @@ export function Address() {
                     <React.Fragment key={index}>
                       <Contact
                         name={addressBookEntry.name}
-                        lnAddress={addressBookEntry.lightningAddress}
+                        lnAddress={
+                          addressBookEntry.addresses[0] ??
+                          addressBookEntry.offers[0] ??
+                          ""
+                        }
+                        payIdentifier={
+                          addressBookEntry.offers[0] ??
+                          addressBookEntry.addresses[0]
+                        }
                       />
                     </React.Fragment>
                   ))}

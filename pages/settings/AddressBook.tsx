@@ -20,7 +20,14 @@ export function AddressBook() {
             <React.Fragment key={index}>
               <Contact
                 name={addressBookEntry.name}
-                lnAddress={addressBookEntry.lightningAddress}
+                lnAddress={
+                  addressBookEntry.addresses[0] ??
+                  addressBookEntry.offers[0] ??
+                  ""
+                }
+                payIdentifier={
+                  addressBookEntry.offers[0] ?? addressBookEntry.addresses[0]
+                }
                 onDelete={() => {
                   useAppStore.getState().removeAddressBookEntry(index);
                 }}

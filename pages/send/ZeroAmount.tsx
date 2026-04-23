@@ -23,20 +23,17 @@ export function ZeroAmount() {
   const isOffer = BOLT12_OFFER_REGEX.test(invoice);
   const offerInfo = useOfferInfo(isOffer ? invoice : undefined);
 
-  // Contacts can match on: receiver (BIP353 / LN address), invoice (user saved
-  // the raw offer directly), or bolt12Offer (user saved a BIP353 whose cached
-  // resolved offer equals the current invoice).
+  // Contacts can match on any of their addresses / offers. Look up by
+  // receiver first (BIP353 / LN address) then by invoice (raw offer paste).
   const contactName = React.useMemo(() => {
-    return (
-      (receiver &&
-        addressBookEntries.find((e) => e.lightningAddress === receiver)
-          ?.name) ||
-      addressBookEntries.find((e) => e.lightningAddress === invoice)?.name ||
-      (isOffer &&
-        addressBookEntries.find((e) => e.bolt12Offer === invoice)?.name) ||
-      undefined
-    );
-  }, [addressBookEntries, receiver, invoice, isOffer]);
+    const match = (id: string | undefined) =>
+      id
+        ? addressBookEntries.find(
+            (e) => e.addresses.includes(id) || e.offers.includes(id),
+          )
+        : undefined;
+    return (match(receiver) ?? match(invoice))?.name;
+  }, [addressBookEntries, receiver, invoice]);
 
   const displayDescription = offerInfo?.description || comment;
 
