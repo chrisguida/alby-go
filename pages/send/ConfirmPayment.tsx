@@ -12,6 +12,7 @@ import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { WalletSwitcher } from "~/components/WalletSwitcher";
 import { useGetFiatAmount } from "~/hooks/useGetFiatAmount";
+import { useOfferInfo } from "~/hooks/useOfferInfo";
 import { useTransactions } from "~/hooks/useTransactions";
 import { ALBY_LIGHTNING_ADDRESS, BOLT12_OFFER_REGEX } from "~/lib/constants";
 import { errorToast } from "~/lib/errorToast";
@@ -39,14 +40,16 @@ export function ConfirmPayment() {
   const decodedInvoice = isOffer ? null : new Invoice({ pr: invoice });
   const amountToPaySats = amount ? +amount : (decodedInvoice?.satoshi ?? 0);
   const addressBookEntries = useAppStore((store) => store.addressBookEntries);
+  const offerInfo = useOfferInfo(isOffer ? invoice : undefined);
   const contactName = React.useMemo(() => {
-    if (!receiver) {
-      return undefined;
-    }
-    return addressBookEntries.find(
-      (entry) => entry.lightningAddress === receiver,
-    )?.name;
-  }, [addressBookEntries, receiver]);
+    return (
+      (receiver &&
+        addressBookEntries.find((e) => e.lightningAddress === receiver)
+          ?.name) ||
+      addressBookEntries.find((e) => e.lightningAddress === invoice)?.name ||
+      undefined
+    );
+  }, [addressBookEntries, receiver, invoice]);
 
   const navigation = useNavigation();
 
@@ -204,11 +207,34 @@ export function ConfirmPayment() {
             </Text>
           )}
         </View>
-        <Receiver lightningAddress={receiver} title={contactName} />
+        {receiver ? (
+          <Receiver lightningAddress={receiver} title={contactName} />
+        ) : (
+          (contactName || offerInfo?.issuer) && (
+            <View className="flex flex-col gap-1 items-center">
+              <Text className="text-center text-muted-foreground font-medium2">
+                Paying
+              </Text>
+              <Text className="text-center ios:text-xl android:text-xl font-semibold2">
+                {contactName || offerInfo?.issuer}
+              </Text>
+              {contactName && offerInfo?.issuer && (
+                <Text className="text-center text-secondary-foreground">
+                  {offerInfo.issuer}
+                </Text>
+              )}
+            </View>
+          )
+        )}
         {decodedInvoice?.description ? (
           <LongTextBottomSheet
             title="Description"
             content={decodedInvoice.description}
+          />
+        ) : offerInfo?.description ? (
+          <LongTextBottomSheet
+            title="Description"
+            content={offerInfo.description}
           />
         ) : (
           comment && <LongTextBottomSheet title="Comment" content={comment} />
